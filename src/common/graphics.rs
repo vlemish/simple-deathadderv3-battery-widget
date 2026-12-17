@@ -14,6 +14,7 @@ pub struct Pixels {
 }
 
 /// What the mouse icon shows. Colors are 0xRRGGBB.
+#[derive(Clone, Default, PartialEq)]
 pub struct Gauge {
     pub level: Option<u8>,
     pub charging: bool,
@@ -69,6 +70,7 @@ pub fn mouse_gauge(size: i32, gauge: &Gauge) -> Pixels {
 }
 
 /// Rounded progress bar.
+#[cfg(windows)]
 pub fn bar(width: i32, height: i32, level: Option<u8>, track: u32, fill: u32) -> Pixels {
     let radius = height as f32 / 2.0;
     let fill_right = level.map(|level| (width as f32 * f32::from(level) / 100.0).max(height as f32));

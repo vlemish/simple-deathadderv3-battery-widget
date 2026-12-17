@@ -6,7 +6,7 @@ use windows::Win32::Graphics::Gdi::{BI_RGB, BITMAPINFO, BITMAPINFOHEADER, Create
 use windows::Win32::UI::WindowsAndMessaging::{CreateIconIndirect, HICON, ICONINFO};
 use windows::core::Result;
 
-use crate::graphics::Pixels;
+use crate::common::graphics::Pixels;
 
 /// The result must be freed with `DestroyIcon`.
 pub fn from_pixels(pixels: &Pixels) -> Result<HICON> {

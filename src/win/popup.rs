@@ -23,9 +23,10 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::{BOOL, PCWSTR, Result, w};
 
-use crate::graphics::{self, Gauge, Pixels};
-use crate::icon;
-use crate::theme::{Palette, colorref};
+use super::icon;
+use super::theme::{self, colorref};
+use crate::common::graphics::{self, Pixels};
+use crate::common::state::Content;
 
 const CLASS_NAME: PCWSTR = w!("RazerBatteryTrayPopup");
 
@@ -48,13 +49,6 @@ const SCREEN_MARGIN: f32 = 12.0;
 
 /// A click on the tray icon first closes the open popup; do not reopen it on the same click.
 const REOPEN_GUARD: Duration = Duration::from_millis(300);
-
-pub struct Content {
-    pub gauge: Gauge,
-    pub name: String,
-    pub detail: String,
-    pub percent: String,
-}
 
 thread_local! {
     static WINDOW: Cell<HWND> = Cell::new(HWND::default());
@@ -108,7 +102,7 @@ pub fn show(content: Content, anchor: RECT) {
     let hwnd = WINDOW.get();
     CONTENT.with(|cell| *cell.borrow_mut() = Some(content));
     unsafe {
-        let dark = BOOL::from(Palette::current().dark);
+        let dark = BOOL::from(theme::current().dark);
         let _ = DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, (&raw const dark).cast(), mem::size_of::<BOOL>() as u32);
         let (scale, position) = placement(anchor);
         SCALE.set(scale);
@@ -234,7 +228,7 @@ unsafe fn paint(hwnd: HWND) {
 }
 
 unsafe fn draw(dc: HDC, width: i32, height: i32, scale: f32, content: &Content) {
-    let palette = Palette::current();
+    let palette = theme::current();
     let scaled = |value: f32| (value * scale).round() as i32;
     let padding = scaled(PADDING);
     unsafe {
@@ -300,7 +294,7 @@ unsafe fn blend(dc: HDC, x: i32, y: i32, pixels: &Pixels) {
     // AlphaBlend expects premultiplied alpha.
     for (target, &pixel) in bits.iter_mut().zip(&pixels.data) {
         let alpha = pixel >> 24;
-        let premultiply = |shift: u32| ((pixel >> shift) & 0xFF) * alpha / 255 << shift;
+        let premultiply = |shift: u32| (((pixel >> shift) & 0xFF) * alpha / 255) << shift;
         *target = (alpha << 24) | premultiply(16) | premultiply(8) | premultiply(0);
     }
     unsafe {
