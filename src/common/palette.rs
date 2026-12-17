@@ -1,9 +1,7 @@
-//! Colors (0xRRGGBB) that match the Windows 11 taskbar and flyouts.
+//! Colors (0xRRGGBB) that match the Windows 11 taskbar and flyouts; also used for Linux panels.
 
-use windows::Win32::Foundation::COLORREF;
-
-use crate::settings;
-
+// The panel colors are for the Windows details panel; Linux only draws the gauge.
+#[cfg_attr(not(windows), allow(dead_code))]
 pub struct Palette {
     pub dark: bool,
     pub foreground: u32,
@@ -16,7 +14,7 @@ pub struct Palette {
     pub track: u32,
 }
 
-const DARK: Palette = Palette {
+pub const DARK: Palette = Palette {
     dark: true,
     foreground: 0xFFFFFF,
     secondary: 0xC5C5C5,
@@ -27,7 +25,7 @@ const DARK: Palette = Palette {
     track: 0x4D4D4D,
 };
 
-const LIGHT: Palette = Palette {
+pub const LIGHT: Palette = Palette {
     dark: false,
     foreground: 0x1C1C1C,
     secondary: 0x5D5D5D,
@@ -39,11 +37,7 @@ const LIGHT: Palette = Palette {
 };
 
 impl Palette {
-    pub fn current() -> Palette {
-        if settings::taskbar_is_light() { LIGHT } else { DARK }
+    pub fn new(dark: bool) -> Palette {
+        if dark { DARK } else { LIGHT }
     }
-}
-
-pub fn colorref(rgb: u32) -> COLORREF {
-    COLORREF(((rgb & 0xFF) << 16) | (rgb & 0xFF00) | ((rgb >> 16) & 0xFF))
 }

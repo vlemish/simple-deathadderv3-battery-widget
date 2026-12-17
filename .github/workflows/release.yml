@@ -1,0 +1,59 @@
+# Push a version tag (for example v0.2.0) to build the Windows exe and the Linux rpm and publish them as a release.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: target/release/razer-battery-tray.exe
+
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup target add x86_64-unknown-linux-musl
+      - run: cargo build --release --target x86_64-unknown-linux-musl
+      - run: cargo install cargo-generate-rpm --version 0.21.1 --locked
+      - run: cargo generate-rpm --target x86_64-unknown-linux-musl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: target/x86_64-unknown-linux-musl/generate-rpm/*.rpm
+
+  # Install the rpm on Fedora before publishing it.
+  verify-rpm:
+    needs: linux
+    runs-on: ubuntu-24.04
+    container: fedora:latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux
+      - run: dnf install -y ./*.rpm
+      - run: rpm -q --recommends razer-battery-tray
+      - run: test -f /usr/lib/udev/rules.d/70-razer-battery-tray.rules
+      - run: test -f /usr/share/applications/razer-battery-tray.desktop
+      # Without a desktop session the app must report the missing bus and exit.
+      - run: razer-battery-tray 2>&1 | grep "cannot connect to the session bus"
+
+  publish:
+    needs: [windows, linux, verify-rpm]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" razer-battery-tray.exe *.rpm --repo "$GITHUB_REPOSITORY" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

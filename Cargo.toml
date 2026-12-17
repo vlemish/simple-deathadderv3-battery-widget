@@ -2,9 +2,35 @@
 name = "razer-battery-tray"
 version = "0.1.0"
 edition = "2024"
+description = "Tray icon that shows the battery level of a wireless Razer mouse, without Razer Synapse"
+license = "MIT"
+repository ="https://github.com/vlemish/simple-deathadderv3-battery-widget"
 
-[dependencies]
+[target.'cfg(windows)'.dependencies]
 windows = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Devices_HumanInterfaceDevice", "Win32_Devices_DeviceAndDriverInstallation", "Win32_Storage_FileSystem", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_UI_HiDpi", "Win32_Graphics_Gdi", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_System_Threading", "Win32_System_SystemInformation", "Win32_Security", "Win32_Graphics_Dwm", "Win32_UI_Input_KeyboardAndMouse"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+
+# Linux package: cargo generate-rpm --target x86_64-unknown-linux-musl
+[package.metadata.generate-rpm]
+assets = [
+    { source = "target/release/razer-battery-tray", dest = "/usr/bin/razer-battery-tray", mode = "755" },
+    { source = "packaging/linux/70-razer-battery-tray.rules", dest = "/usr/lib/udev/rules.d/70-razer-battery-tray.rules", mode = "644" },
+    { source = "packaging/linux/razer-battery-tray.desktop", dest = "/usr/share/applications/razer-battery-tray.desktop", mode = "644" },
+    { source = "LICENSE", dest = "/usr/share/licenses/razer-battery-tray/LICENSE", mode = "644", doc = true },
+]
+# The binary is static, so it has no library requirements to detect.
+auto-req = "no"
+# Apply the udev rule to a receiver that is already plugged in. Fails harmlessly on image-based systems.
+post_install_script = """
+udevadm control --reload || :
+udevadm trigger --subsystem-match=hidraw --action=change || :
+"""
+
+[package.metadata.generate-rpm.recommends]
+# GNOME shows tray icons only with this extension; not installed on other desktops.
+"(gnome-shell-extension-appindicator if gnome-shell)" = ""
 
 [profile.release]
 opt-level = "s"

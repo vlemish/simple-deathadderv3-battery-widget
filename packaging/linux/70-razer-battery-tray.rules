@@ -1,0 +1,3 @@
+# Lets the logged-in user read the battery level of Razer mice without root.
+# Must sort before 73-seat-late.rules, which applies the "uaccess" tag.
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", TAG+="uaccess"

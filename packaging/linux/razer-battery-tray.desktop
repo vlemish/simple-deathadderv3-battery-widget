@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Razer Battery Tray
+Comment=Battery level of a wireless Razer mouse in the tray
+Exec=razer-battery-tray
+Icon=input-mouse
+Terminal=false
+Categories=Utility;System;
+Keywords=razer;mouse;battery;deathadder;
